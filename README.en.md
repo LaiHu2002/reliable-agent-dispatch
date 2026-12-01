@@ -6,7 +6,7 @@
 
 At APlus, a SketchUp cabinet-design plugin, we run 30–50 AI agents changing code, building, and verifying results in real SketchUp sessions on Mac and Windows, with a release almost every day.
 
-> **2026-11-24, fifth generation.** For four generations, the center of the system was an AI conversation, the lead dispatcher. It woke every 5 minutes, ran the scripts, read the output, and forwarded work orders to executors. When we checked, it had not read the full alert text once in 215 calls, and the only reason it existed was that sub-agents can be woken only by their parent conversation. Now executors are top-level sessions, dispatch is a plain program that runs every 2 minutes, the pusher is called only when a judgment is needed, the user talks to an advisor who registers items, and only hard blockers raise an alert. See **[The Dispatcher Is a Script: Multi-Agent Dispatch, Fifth Generation](docs/en/dispatcher-is-a-script.md)**.
+> **2026-12-01, sixth version: take it and run it.** Two new field reports, and for the first time a runnable reference implementation. [~700 Billion Tokens Later](docs/en/token-factory.md) covers how the whole code factory runs and how the models split the work; [The Bottleneck Moves to Shipping](docs/en/release-bottleneck.md) is the postmortem of going from 5-hour releases carrying 4 items to one cut from an evergreen trunk, plus why a model's bottleneck is its context and how a sentinel and self-healing let the system improve itself. [reference/](reference/README.md) is the smallest skeleton with project details removed: the 2-minute driver, the ledger, sentinel and self-heal, and the desktop pet. It runs in five minutes.
 
 ```mermaid
 flowchart LR
@@ -35,7 +35,10 @@ flowchart LR
 
 | File | Content |
 | --- | --- |
-| [The Dispatcher Is a Script](docs/en/dispatcher-is-a-script.md) | **Main article (fifth generation)**: dispatch as a program, top-level sessions, listing a role's hidden duties before removing it, alerts only for hard blockers |
+| [Reference implementation](reference/README.md) | **New in the sixth version**: runnable skeleton of the 2-minute driver, ledger, sentinel and self-heal, desktop pet |
+| [The Bottleneck Moves to Shipping](docs/en/release-bottleneck.md) | New: evergreen trunk and routing conflicts back, the half-done migration, the coarse lock, sentinel and self-heal |
+| [~700 Billion Tokens Later](docs/en/token-factory.md) | New: how the code factory runs, feedback triage, model roles, cloud builds |
+| [The Dispatcher Is a Script](docs/en/dispatcher-is-a-script.md) | Fifth generation: dispatch as a program, top-level sessions, listing a role's hidden duties before removing it, alerts only for hard blockers |
 | [The Ledger Must Match Reality](docs/en/ledger-meets-reality.md) | Fourth generation: lying statistics, gates hidden in code, the expensive pipeline, the pusher |
 | [Put Rules into Scripts; Let Machines Recover Locally](docs/en/scripts-and-self-heal.md) | scripts, machine allocation, recovery |
 | [Dispatch skill](skills/reliable-agent-dispatch/SKILL.md) | The skill for an AI assistant to read, in Chinese |
@@ -50,13 +53,15 @@ flowchart LR
 
 Point a skill-capable assistant at [SKILL.md](skills/reliable-agent-dispatch/SKILL.md). Finish a single small problem directly. For multiple independent problems, start an executor per problem and use the [script contracts](skills/reliable-agent-dispatch/references/scripts.md) to implement state handling, dispatch, and machine allocation. First check whether your host lets a program start and wake executors directly; see [host adaptation](skills/reliable-agent-dispatch/references/host-adaptation.md).
 
-This is a skill and field experience, not an execution framework. Queues, message delivery, thread resumption, and machine operations depend on your tools. **Our conditions are a 512,000-token context, about 98% cache hits, tasks lasting hours, and four machines, including two Windows computers also used by the owner.** If yours differ, read section 1 of the second-version article before deciding what to copy.
+This is a skill and field experience plus a runnable reference implementation ([reference/](reference/README.md)), not a complete execution framework. Releases, merge queues, machine allocation and thread resumption need to be wired to your own toolchain. **Our conditions are a 512,000-token context, about 98% cache hits, tasks lasting hours, and four machines, including two Windows computers also used by the owner.** If yours differ, read section 1 of the second-version article before deciding what to copy.
 
 ## How to read the numbers
 
 All figures come from local conversation and resource records, deduplicated by thread and grouped by day in Beijing time. They are observations, not controlled benchmarks; other changes occurred during the same period.
 
 ## Earlier versions
+
+> **2026-11-24, fifth generation.** For four generations, the center of the system was an AI conversation, the lead dispatcher. It woke every 5 minutes, ran the scripts, read the output, and forwarded work orders to executors. When we checked, it had not read the full alert text once in 215 calls, and the only reason it existed was that sub-agents can be woken only by their parent conversation. Now executors are top-level sessions, dispatch is a plain program that runs every 2 minutes, the pusher is called only when a judgment is needed, the user talks to an advisor who registers items, and only hard blockers raise an alert. See **[The Dispatcher Is a Script: Multi-Agent Dispatch, Fifth Generation](docs/en/dispatcher-is-a-script.md)**.
 
 > **2026-11-20, fourth generation.** The third generation turned rules into scripts. In the three days after that, three new problems appeared: the statistics lied (27 of 41 "waiting to ship" fixes had already shipped); gates moved from text into code and blocked only normal cases; and once releases ran through a pipeline, each one cost four times the tokens of a manual release. What we do now: the ledger matches reality (code, processes, sessions), not bookkeeping; one false block and the check goes; scripts replace agents instead of giving agents a script to watch; the patroller became a pusher; and the user reads a one-page plain-language status every hour. See **[The Ledger Must Match Reality: Multi-Agent Dispatch, Fourth Generation](docs/en/ledger-meets-reality.md)**.
 
