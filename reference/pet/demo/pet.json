@@ -1,0 +1,25 @@
+{
+  "counts": {
+    "lanes": 30,
+    "live": 14,
+    "working": 50,
+    "awaiting_release": 30,
+    "done_today": 139,
+    "must": 1
+  },
+  "decisions": [
+    {
+      "id": "cloud-deploy-search-index",
+      "question": "Deploy the new search index migration to the production API server?",
+      "recommendation": "Deploy tonight after the release; the migration only adds a column.",
+      "hard": true
+    },
+    {
+      "id": "edge-banding-default",
+      "question": "When a panel has no edge banding set, use the library default instead of none?",
+      "recommendation": "Use the library default and show a hint; users can still clear it.",
+      "hard": false
+    }
+  ],
+  "updated_at": "2026-12-01T09:20:00+08:00"
+}

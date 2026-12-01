@@ -1,0 +1,22 @@
+{
+  "_comment": "Copy to runners.json and adapt. {prompt_file} is a markdown file the tick writes for each ticket. Any CLI that can take a prompt and run unattended works.",
+  "codex": {
+    "start": "cd {workdir} && codex exec --full-auto \"$(cat {prompt_file})\"",
+    "workdir": "/path/to/your/repo"
+  },
+  "gemini": {
+    "start": "cd {workdir} && gemini --yolo -p \"$(cat {prompt_file})\"",
+    "workdir": "/path/to/your/repo"
+  },
+  "claude": {
+    "start": "cd {workdir} && claude -p --permission-mode acceptEdits \"$(cat {prompt_file})\"",
+    "workdir": "/path/to/your/repo"
+  },
+  "coordinator": {
+    "start": "cd {workdir} && codex exec \"$(cat {prompt_file})\"",
+    "workdir": "/path/to/your/repo"
+  },
+  "demo": {
+    "start": "sleep 1; echo 'demo worker for {id}'"
+  }
+}
