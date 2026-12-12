@@ -31,6 +31,10 @@ ledger/items/*.json   ── four states: working · needs_user · awaiting_rele
 | `runners.example.json` | How to start a worker for each model CLI. Copy to `runners.json` and adapt. |
 | `pet/Pet.swift` | macOS desktop pet: a floating pill with lanes / running / decisions; click to expand. Reads `pet.json`. |
 | `pet/demo/pet.json` | Sample data, so you can see the pet before wiring anything. |
+| `astra_router.py` | **v7**: Zero-dependency 3-stage difficulty router, anti-confounder attribution stats (`score` / `route` / `stats`), and fast-loop quota guard (`quota-guard`). See [ASTRA-ROUTER.md](ASTRA-ROUTER.md). |
+| `router_rules.example.json` | **v7**: Externalized generic software-engineering rules for `astra_router.py`. |
+| `astra_patrol.example.py` | **v7**: Hourly clean-context read-only heterogeneous patrol template (Process RSI slow loop). |
+| `test_astra_router.py` | **v7**: Full `unittest` suite for scoring, escalation, quota guard, and anti-confounder attribution. |
 
 ## Try it in five minutes / 五分钟试跑
 

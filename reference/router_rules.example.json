@@ -1,0 +1,137 @@
+{
+  "enabled": true,
+  "threshold": 80,
+  "base_score": 20,
+  "models": {
+    "strong": "gpt-6.3-astra",
+    "standard": "gpt-6.2-sol",
+    "strong_effort": "high",
+    "standard_effort": "high"
+  },
+  "deductions": [
+    {
+      "name": "ops_cleanup",
+      "label": "ops/cleanup task",
+      "pattern": "^(?:ops-|cleanup-|disk-|storage-|gc-|leftovers-)",
+      "points": -40,
+      "suborder": true
+    },
+    {
+      "name": "mechanical_suborder",
+      "label": "mechanical build/runner suborder",
+      "pattern": "(?:^|[-_])(?:ci-build|win-build|mac-build|linux-build|managed-build|runner-seat|isolated-seat|stage-build|artifact-build|env-setup)(?:[-_]|$)",
+      "points": -40,
+      "suborder": true
+    },
+    {
+      "name": "verify_suborder",
+      "label": "single-step verification suborder",
+      "pattern": "(?:^verify-|-(?:verify|retest|smoke|canary|healthcheck|final-check)(?:-[a-f0-9]+)?$)",
+      "points": -20,
+      "suborder": true,
+      "exclusive_group": "helper"
+    },
+    {
+      "name": "helper_suborder",
+      "label": "derived helper/fixture suborder",
+      "pattern": "(?:-(?:managed|verify|supply|fixture|seat|build|check|helper)-[0-9a-z]+$|-(?:fixture-supply|managed-verify)$)",
+      "points": -25,
+      "suborder": true,
+      "exclusive_group": "helper"
+    },
+    {
+      "name": "single_review",
+      "label": "single-pass review suborder",
+      "pattern": "(?:^|[-_])(?:canonical-review|code-review|overdefense-review|lint-audit)(?:[-_]|$)",
+      "points": -15,
+      "suborder": true
+    }
+  ],
+  "master_archetypes": [
+    {
+      "name": "fullstack_writes",
+      "label": "fullstack write-path master",
+      "pattern": "(?:^|[-_])(?:fullstack-[a-z0-9-]+-writes|backend-[a-z0-9-]+-writes|tx-pipeline|core-writes)(?:[-_]|$)",
+      "points": 45
+    },
+    {
+      "name": "full_e2e_master",
+      "label": "full E2E master",
+      "pattern": "(?:^|[-_])(?:e2e|end-to-end)(?:[-_]|$)",
+      "points": 40
+    },
+    {
+      "name": "core_architecture",
+      "label": "core engine/architecture master",
+      "pattern": "(?:^|[-_])(?:arch|bridge|engine|compiler|scheduler|runtime|protocol|migration)(?:[-_]|$)",
+      "points": 30
+    }
+  ],
+  "hard_keywords": {
+    "label": "high-complexity keywords",
+    "pattern": "full\\s*e2e|goal[- ]driven|cross[- ]stack|architecture|refactor|concurrency|deadlock|race condition|distributed|state machine|serialization|round[- ]?trip|dual[- ]baseline|全量\\s*e2e|目标驱动|跨栈|架构|重构|并发|死锁|状态机|持久化|保存重开|双基线",
+    "points": 15
+  },
+  "domains": {
+    "backend": "\\b(?:backend|rust|golang|python|java|api|rpc|grpc|service|worker|runtime|cargo)\\b|\\.rs\\b|后端|服务|内核",
+    "frontend": "\\b(?:frontend|webview|html|typescript|react|vue|svelte|vite|ui|css|dom)\\b|前端|界面|弹窗|页面",
+    "db": "\\b(?:db|database|sql|postgres|sqlite|mysql|redis|schema|migration|transaction|auth)\\b|数据库|事务|权限|登录",
+    "infra": "\\b(?:infra|docker|k8s|ci|cd|deploy|packaging|installer|signing|terraform|pipeline|runner)\\b|打包|签名|安装包|流水线|冷启|回读",
+    "e2e": "\\b(?:e2e|end-to-end|integration|playwright|cypress|round[- ]?trip|regression)\\b|端到端|集成测试|回归"
+  },
+  "cross_stack_bonus": {
+    "two_domains": 10,
+    "three_plus_domains": 20
+  },
+  "priority_bonus": {
+    "label": "P0 / user-escalated",
+    "id_pattern": "(?:^|[-_])p0(?:[-_]|$)",
+    "points": 15
+  },
+  "dynamic_escalation": {
+    "reopen_points": 25,
+    "reopen_cap": 50,
+    "review_bounce_min": 2,
+    "review_bounce_points": 15,
+    "review_bounce_cap": 40,
+    "worker_replace_2_points": 15,
+    "worker_replace_3plus_points": 25,
+    "turns_medium_min": 8,
+    "turns_medium_points": 15,
+    "turns_long_min": 14,
+    "turns_long_points": 25
+  },
+  "attribution": {
+    "review_bounce_pattern": "(?:review|audit)\\s*(?:rejected|blocked|bounced|failed)|changes\\s+requested|unresolved\\s+findings?|(?:独审|审查|复审|误拦)(?:打回|未过|退回|阻断)|审回(?![执单件])|未处理发现|打回|复审未过",
+    "formal_review_bounce_pattern": "(?:formal\\s+)?(?:review|audit)\\s*(?:rejected|blocked|bounced)|changes\\s+requested|unresolved\\s+findings?|audit\\s+findings?:\\s*[1-9]\\d*|(?:独审|审查|复审|误拦)(?:打回|未过|退回|阻断)|审回(?![执单件])|未处理发现|复审未过|(?:审查|误拦审查)[:：]\\s*[1-9]\\d*\\s*条",
+    "capability_rework_pattern": "(?:review|audit)\\s*(?:rejected|blocked|bounced|failed)|changes\\s+requested|unresolved\\s+findings?|assertion\\s+failed|(?<!if\\s)(?<!when\\s)(?<!no\\s)(?<!not\\s)(?:still\\s+reproduces?|regression\\s+fail(?:ed|ure)?)|(?:独审|审查|复审|误拦)(?:打回|未过|退回|阻断)|审回(?![执单件])|未处理发现|打回|复审未过|断言失败|(?<![若如倘假未无])仍复现|(?<![未无])回归失败",
+    "infra_flake_pattern": "\\b(?:ssh|429|502|503|eof|ssl|oom|timeout|timed out|rate limit|runner unavailable|disk full|connection reset|ci outage)\\b|超时|磁盘|机位|未分配|断连|限流|等机|等证据",
+    "baseline_same_fail_pattern": "baseline\\s+(?:also\\s+)?(?:fails|failed|reproduces?)|same\\s+failure\\s+on\\s+baseline|pre-existing\\s+baseline\\s+failure|基线(?:复跑)?重现|同机固定基线|基线同错|既有基线失败|同机基线可复现",
+    "workflow_reopen_pattern": "false\\s+close|auto-closed|workflow\\s+(?:mismatch|error)|internal\\s+supply\\s+request|误关|自动裁决|暂不代跑|流程误判|收到内部供件请求",
+    "proxy_verifier_pattern": "(?:-readback-|-(?:combined-)?managed(?:-[0-9a-f]{6,12})?(?:-(?:build|check|runtime|verify))?$|-[0-9a-f]{7,12}-(?:status-)?build(?:-\\d{4})?$)",
+    "parent_family_strip_pattern": "(?:-(?:managed|review|verify|followup|supply|fixture|seat|build|check|runtime|combined|win|mac|linux|helper)(?:-[0-9a-z]+)*)+$",
+    "reviewer_actors": [
+      "code_reviewer",
+      "audit_reviewer",
+      "overdefense_reviewer"
+    ]
+  },
+  "diagnostics": {
+    "degradation_min_buckets": 2,
+    "degradation_min_routed": 3,
+    "degradation_rework_rate": 0.4,
+    "rule_gap_min_rework_items": 3,
+    "rule_gap_rework_rate": 0.3,
+    "demotion_min_strong_families": 5,
+    "demotion_min_standard_families": 3
+  },
+  "quota_guard": {
+    "min_threshold": 60,
+    "max_threshold": 95,
+    "step_up": 5,
+    "step_down": 5,
+    "warn_burn_ratio": 1.15,
+    "critical_burn_ratio": 1.35,
+    "cool_burn_ratio": 0.85
+  }
+}

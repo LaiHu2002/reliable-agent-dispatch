@@ -6,7 +6,7 @@
 
 At APlus, a SketchUp cabinet-design plugin, we run 30–50 AI agents changing code, building, and verifying results in real SketchUp sessions on Mac and Windows, with a release almost every day.
 
-> **2026-12-01, sixth version: take it and run it.** Two new field reports, and for the first time a runnable reference implementation. [~700 Billion Tokens Later](docs/en/token-factory.md) covers how the whole code factory runs and how the models split the work; [The Bottleneck Moves to Shipping](docs/en/release-bottleneck.md) is the postmortem of going from 5-hour releases carrying 4 items to one cut from an evergreen trunk, plus why a model's bottleneck is its context and how a sentinel and self-healing let the system improve itself. [reference/](reference/README.md) is the smallest skeleton with project details removed: the 2-minute driver, the ledger, sentinel and self-heal, and the desktop pet. It runs in five minutes.
+> **2026-12-12, seventh version: maximum output from minimum tokens.** Adds the field report [Astra 6.3 Is Too Good to Waste: How to Squeeze Maximum Output from Minimum Tokens](docs/en/maximize-astra.md) and a zero-dependency open-source routing module ([reference/ASTRA-ROUTER.md](reference/ASTRA-ROUTER.md)): 3-stage 0–100 difficulty scoring + live dynamic escalation + 7-layer anti-confounder attribution + fast-loop quota circuit breaker + hourly read-only patrol template. Across 46,869 logged turns, spending ~11% of total quota pushed hardest-track one-shot pass rate to 99.0% and cut rework to 1/3.
 
 ```mermaid
 flowchart LR
@@ -35,7 +35,9 @@ flowchart LR
 
 | File | Content |
 | --- | --- |
-| [Reference implementation](reference/README.md) | **New in the sixth version**: runnable skeleton of the 2-minute driver, ledger, sentinel and self-heal, desktop pet |
+| [Astra 6.3 Is Too Good to Waste](docs/en/maximize-astra.md) | **New in the seventh version**: 46,869-turn quota math, 3-stage scoring + dynamic escalation, 7-layer anti-confounder stats, dual-loop Process RSI |
+| [Astra Router & Slow-Loop Patrol](reference/ASTRA-ROUTER.md) | **New in the seventh version**: zero-dependency `astra_router.py`, `router_rules.example.json`, `astra_patrol.example.py`, and unit tests |
+| [Reference implementation](reference/README.md) | Since v6: runnable skeleton of the 2-minute driver, ledger, sentinel and self-heal, desktop pet |
 | [The Bottleneck Moves to Shipping](docs/en/release-bottleneck.md) | New: evergreen trunk and routing conflicts back, the half-done migration, the coarse lock, sentinel and self-heal |
 | [~700 Billion Tokens Later](docs/en/token-factory.md) | New: how the code factory runs, feedback triage, model roles, cloud builds |
 | [The Dispatcher Is a Script](docs/en/dispatcher-is-a-script.md) | Fifth generation: dispatch as a program, top-level sessions, listing a role's hidden duties before removing it, alerts only for hard blockers |
@@ -60,6 +62,8 @@ This is a skill and field experience plus a runnable reference implementation ([
 All figures come from local conversation and resource records, deduplicated by thread and grouped by day in Beijing time. They are observations, not controlled benchmarks; other changes occurred during the same period.
 
 ## Earlier versions
+
+> **2026-12-01, sixth version: take it and run it.** Added two field reports ([~700 Billion Tokens Later](docs/en/token-factory.md), [The Bottleneck Moves to Shipping](docs/en/release-bottleneck.md)) and the first runnable reference implementation ([reference/](reference/README.md)).
 
 > **2026-11-24, fifth generation.** For four generations, the center of the system was an AI conversation, the lead dispatcher. It woke every 5 minutes, ran the scripts, read the output, and forwarded work orders to executors. When we checked, it had not read the full alert text once in 215 calls, and the only reason it existed was that sub-agents can be woken only by their parent conversation. Now executors are top-level sessions, dispatch is a plain program that runs every 2 minutes, the pusher is called only when a judgment is needed, the user talks to an advisor who registers items, and only hard blockers raise an alert. See **[The Dispatcher Is a Script: Multi-Agent Dispatch, Fifth Generation](docs/en/dispatcher-is-a-script.md)**.
 
