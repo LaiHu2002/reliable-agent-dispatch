@@ -35,6 +35,11 @@ ledger/items/*.json   ── four states: working · needs_user · awaiting_rele
 | `router_rules.example.json` | **v7**: Externalized generic software-engineering rules for `astra_router.py`. |
 | `astra_patrol.example.py` | **v7**: Hourly clean-context read-only heterogeneous patrol template (Process RSI slow loop). |
 | `test_astra_router.py` | **v7**: Full `unittest` suite for scoring, escalation, quota guard, and anti-confounder attribution. |
+| `nomad_gha_jit_dispatcher.py` | **v8**: NAT-friendly Ephemeral JIT GitHub Actions Runner dispatcher for HashiCorp Nomad (ETag `304` zero-quota polling + official `generate-jitconfig` + orphan cleanup). See [COMPOSABLE-STACK.md](COMPOSABLE-STACK.md). |
+| `nomad_gha_routes.example.json` | **v8**: Declarative JSON routing rules from GHA runner labels to Nomad parameterized batch jobs. |
+| `test_nomad_gha_jit_dispatcher.py` | **v8**: Full `unittest` suite for ETag caching, runner reuse, Nomad deduplication, canary filter, and failure rollback. |
+| `merge_ordering.py` | **v8**: Large-change-first evergreen merge queue sorter (`user_named -> priority -> effective_product_lines DESC -> state_since ASC`) excluding lockfiles, docs, images, and tests. |
+| `test_merge_ordering.py` | **v8**: Full `unittest` suite for product path filtering and ordering invariants. |
 
 ## Try it in five minutes / 五分钟试跑
 

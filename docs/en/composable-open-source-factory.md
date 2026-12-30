@@ -1,0 +1,123 @@
+# Eighth Version: Stop Rebuilding Infrastructure — Composing a Production AI Factory from Open-Source Blocks
+
+> **Period**: 2026-12-05 to 2026-12-30  
+> **Previous reading**: [Seventh Version: Astra 6.3 Difficulty Router & Dual-Loop RSI](maximize-astra.md) · [Sixth Version: The Bottleneck Moves to Shipping](release-bottleneck.md)  
+> **Runnable reference code**: [reference/COMPOSABLE-STACK.md](../../reference/COMPOSABLE-STACK.md) (`nomad_gha_jit_dispatcher.py` + `merge_ordering.py` + full unit tests)
+
+Through the first seven versions, we wrote almost every piece of orchestration ourselves: ledger, dispatcher, slot counters, merge scripts, and release glue. Once the factory scaled up, a new class of bottlenecks emerged: **too much engineering energy went into maintaining brittle homegrown Python/Shell scripts, while real delivery throughput got choked by starving long-lived feature branches, redundant pre-release reviews, and cross-client code duplication.**
+
+Over three and a half weeks in December 2026, we pivoted hard: **stop copying industry concepts into homegrown scripts—compose battle-tested open-source building blocks directly, and pair them with large-change-first merging, review-driven targeted E2E, deterministic release trains, and architectural code ratchets.**
+
+---
+
+## 1. The December 5 Pivot: Compose Open Source First
+
+Agents repeatedly said "following industry best practices for merge queues / caching / parallel tests" and then hand-wrote thousands of lines of fragile Python/Shell instead of installing the real tool.
+
+On December 5 we enacted a hard rule: **before building any generic infrastructure or commodity algorithm, search GitHub/crates.io/npm live for 2–3 high-star, permissively licensed repositories and integrate one directly. Never claim "no open-source option exists" from memory.**
+
+That same day, wiring **GitHub Actions + self-hosted `actions/runner` + `cargo-nextest` + `sccache` + `dorny/paths-filter`** brought three build machines online within one hour. From there, our orchestration layer evolved into a **four-layer composable open-source stack**.
+
+---
+
+## 2. Four-Layer Open-Source Stack
+
+```mermaid
+flowchart TB
+    subgraph L1["1. Dependency Graph & Top-Level Session Execution"]
+        L[(Domain Ledger<br/>4 States + Milestones)] -->|one-way DAG mirror| BD[Beads bd + Dolt<br/>dependency graph / ready view]
+        L <--> SY[OpenAI Symphony pattern + Dispatch script<br/>issue → isolated worktree → top-level session]
+    end
+
+    subgraph L2["2. Cluster-Wide Live Resource Scheduling"]
+        NM[HashiCorp Nomad<br/>live CPU MHz · Memory MB · preemption]
+    end
+
+    subgraph L3["3. Heterogeneous Fleet & NAT-Friendly CI/CD"]
+        JIT[nomad_gha_jit_dispatcher.py<br/>ETag 304 zero-quota poll + official generate-jitconfig] -->|priority=95 preempt| RUN[Self-hosted Ephemeral actions/runner<br/>one job then destroy]
+        XV[Linux Multi-Xvfb Virtual Desktop Pool<br/>concurrent non-OS-specific desktop UI/E2E]
+        POOL[Tiered Compute Pool<br/>Cloud Spot Linux → Windows LAN → Mac Nodes → Primary Spillover]
+    end
+
+    subgraph L4["4. CI Acceleration Trio"]
+        CI[dorny/paths-filter + sccache + cargo-nextest]
+    end
+
+    SY --> NM
+    JIT --> NM
+    NM --> RUN
+    NM --> XV
+    NM --> POOL
+    RUN --> CI
+    POOL --> CI
+```
+
+### 1. OpenAI Symphony Pattern + Domain Ledger
+- Deterministic program dispatches; each worker runs as a **top-level coding session** in its own worktree/branch (`symphony-core/GH-*`), eliminating expensive AI parent conversations whose only job was waking sub-agents.
+
+### 2. Beads (`bd` + Dolt) as a One-Way DAG Mirror
+- Our file ledger remains the source of truth while a bridge mirrors items, priorities, repo labels, and blockers into **Beads (`bd` + Dolt)** for dependency-aware `ready` views.
+- **Production gotcha**: when a parent ticket waits on its own child, writing both a parent edge and a blocker edge creates a cycle that `bd` rejects—and blocked parents hide their entire subtree. Fix: **store the original parent ID in `metadata`, keep only the blocker edge while blocked, and restore the parent link once unblocked.**
+
+### 3. Static Slots → HTCondor → HashiCorp Nomad
+1. **Homegrown static slots (`1/1`, `3/3`)**: blocked work even when machines sat idle.
+2. **HTCondor trial**: gave us custom ClassAds and `startd-cron` disk telemetry, but `condor_now` and default claim reuse routed jobs onto user-held nodes (requiring `CLAIM_WORKLIFE = 0`) with high operational overhead.
+3. **HashiCorp Nomad**: became the single live scheduler across CPU MHz, Memory MB, node spread, and priority preemption. Hard boundaries remain strictly physical/human (user-held machine, critical memory pressure, low build disk, OS constraints).
+
+Compute routing follows a clear cost/throughput hierarchy: **Cloud Spot Linux → Local Windows workstations → Dedicated Mac build node → Primary workstation (bounded non-release spillover only)**.
+
+### 4. NAT-Friendly Ephemeral JIT GitHub Actions Runners
+Running self-hosted GHA runners across home/office NAT + cloud Spot nodes usually hits two walls: no public IP for webhooks, and persistent runners leaking state and RAM.
+
+Our zero-dependency dispatcher ([reference/nomad_gha_jit_dispatcher.py](../../reference/nomad_gha_jit_dispatcher.py)) solves both cleanly:
+1. **ETag conditional polling (`0` quota on `304`)**: polls queued/in-progress runs with `If-None-Match`; unchanged responses cost zero GitHub API quota and need zero inbound webhooks.
+2. **Idle runner reuse + Nomad deduplication**: only dispatches when no online idle runner matches and no Nomad ephemeral job is already in flight for that GHA job ID.
+3. **Official single-use encrypted JIT config**: calls `POST /repos/{repo}/actions/runners/generate-jitconfig`.
+4. **High-priority Nomad batch dispatch (`priority = 95`)**: preempts background dev builds, runs one CI/release job cleanly, and exits. If Nomad dispatch fails after minting a JIT config, it immediately deletes the orphan GitHub runner registration.
+
+### 5. CI Trio + Linux Multi-Xvfb Virtual Desktop Pool
+- `dorny/paths-filter` + `sccache` + `cargo-nextest` keep CI incremental and fast.
+- Non-OS-specific desktop app UI/E2E runs concurrently across isolated **Linux `Xvfb` virtual displays** (`:101..:106`) on cloud Linux builders, eliminating single-desktop GUI lock queues and reserving physical Mac/Windows desktops for OS-specific checks and release gates.
+
+---
+
+## 3. Breaking Large-Feature Starvation at High Concurrency
+
+By December 10, high concurrency exposed a painful failure mode: **our board recorded ~8,000 returns to `working` in a single day (~1,000 closed).** Under FIFO ("first ready, first merged"), small fixes landed continuously and shifted shared paths/contracts, repeatedly breaking large multi-day branches. Splitting a large feature across multiple workers reintroduced handoff overhead and context loss.
+
+Four changes broke the cycle:
+
+1. **Same-owner incremental landing (upfront commit milestones)**: keep one owner end-to-end, but define mergeable milestones when creating the ticket so the same worker lands vertical slices progressively—paired with an independent review check for **half-wired dead UI entrypoints**.
+2. **Large-change-first merge ordering** ([reference/merge_ordering.py](../../reference/merge_ordering.py)): sort ready branches by `user_named -> priority (P0 -> P1 -> normal) -> effective product source lines DESC -> state_since ASC`. Lockfiles (`Cargo.lock`, `package-lock.json`), JSON, docs, images, and test files are excluded from line counts so lockfile churn never masquerades as a large feature.
+3. **Evergreen trunk decoupled from pruned release branches**: merge fast onto trunk; cut `release/prune-*` branches when shipping so one flaky item can be pruned without stalling the entire release. User-designated must-ship features lock into the next release gate and cannot be deferred silently.
+4. **Deterministic 3-hour release train**: dropped redundant cumulative-diff code review at the release gate (every PR already passed clean-context review before merging) and retired the AI "release approval" role in favor of a deterministic 3-hour release train gated strictly by real-package build, targeted device E2E, and public readback.
+
+---
+
+## 4. Review-Driven Targeted E2E & Anti-Overdefense
+
+- **Review outputs the targeted E2E plan**: instead of blindly running full E2E on every release, the clean-context PR reviewer emits structured `targeted_e2e` module tags (unioned with path-to-module maps, explicitly checking cross-process/cross-repo directories, locks, and wire protocols).
+- **Complex real fixtures, zero fake mocks**: product code forbids adding mock/stub unit tests; E2E must exercise complex real models with doors, hardware, drawers, and nested assemblies, covering every user operation end-to-end.
+- **Tight S0 boundaries**: only true hard boundaries (customer data corruption, privilege escalation, wrong production/quoting output, credential leaks) veto a merge; S1 issues auto-split into rate-limited follow-up tickets. Complemented by a scheduled 6-hour heterogeneous dual-blind deep audit across modules.
+
+---
+
+## 5. Long-Term Anti-Entropy Guardrails
+
+1. **Slim Constitution (≤8 KB `AGENTS.md`) + Progressive Skills**: keep always-loaded rules tiny to prevent truncation and attention dilution; load domain procedures on demand via skills and archive rationales in `AGENTS-HISTORY.md`.
+2. **Shared-Core Ratchet**: when maintaining two clients (legacy host plugin + standalone desktop app), freeze legacy non-presentation files in a one-way ratchet (shrink-only) so AI agents cannot copy-paste logic across clients or monkey-patch shared frontend bundles.
+3. **Upstream Model Verification Gate**: before routing traffic to any new model endpoint/proxy, verify live session identity, real Prompt Cache hit rate, and high-resolution vision fidelity—never assume HTTP 200 equals parity.
+4. **Cloud Cost Postmortems**:
+   - Never snapshot a working Spot builder into a custom image without cleaning temporary workspaces first (one unclean snapshot baked 56 GB of old Symphony workspaces + 47 GB of caches + 25 GB of swap into a 200 GB base image, doubling disk cost per Spot instance).
+   - Route same-VPC cloud test nodes to internal API servers over private VPC IPs instead of hairpinning through public internet bandwidth.
+
+---
+
+## 6. What We Are Learning Next from `poteto/noodle`
+
+Composing Nomad, Beads, Symphony, and GHA JIT solved our heavy production bottlenecks—yet our own orchestration scripts still grew to 285 files and dozens of scattered `*-LATEST.json` state snapshots.
+
+Comparing against [poteto/noodle](https://github.com/poteto/noodle) (see [Multi-Agent Comparison](../superagent-comparison.md)), our next control-plane simplification targets three ideas directly from Noodle:
+1. **Single-writer event reduction (`Ingest → Reducer → Projection`)** so `BOARD.md` and `*-LATEST.json` become deterministic projections of one canonical state rather than independently mutated files needing reconciliation scripts.
+2. **`Mise` single-snapshot brief + two-phase proposal validation** so the coordinator reads one compact snapshot and emits declarative action proposals validated by deterministic code before execution.
+3. **Periodic `/meditate`-style pruning** to retire dead dispatch scripts and conflicting rules before the orchestration harness becomes a legacy monolith of its own.

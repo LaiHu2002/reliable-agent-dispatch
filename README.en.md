@@ -4,9 +4,9 @@
 
 **How we coordinate dozens of AI agents in real product development—and the lessons we paid for.**
 
-At APlus, a SketchUp cabinet-design plugin, we run 30–50 AI agents changing code, building, and verifying results in real SketchUp sessions on Mac and Windows, with a release almost every day.
+At APlus (a SketchUp cabinet-design plugin and standalone desktop app), we run 30–50 AI agents changing code, building, and verifying results across Mac, Windows, and Linux Xvfb virtual desktops, shipping automated releases almost every day.
 
-> **2026-12-12, seventh version: maximum output from minimum tokens.** Adds the field report [Astra 6.3 Is Too Good to Waste: How to Squeeze Maximum Output from Minimum Tokens](docs/en/maximize-astra.md) and a zero-dependency open-source routing module ([reference/ASTRA-ROUTER.md](reference/ASTRA-ROUTER.md)): 3-stage 0–100 difficulty scoring + live dynamic escalation + 7-layer anti-confounder attribution + fast-loop quota circuit breaker + hourly read-only patrol template. Across 46,869 logged turns, spending ~11% of total quota pushed hardest-track one-shot pass rate to 99.0% and cut rework to 1/3.
+> **2026-12-30, eighth version: stop rebuilding infrastructure—compose a production AI factory from open-source blocks.** Adds [Eighth Version: Composing a Production AI Factory from Open-Source Blocks](docs/en/composable-open-source-factory.md) (OpenAI Symphony + HashiCorp Nomad + Beads + NAT-friendly Ephemeral JIT GitHub Actions runners + `cargo-nextest`/`sccache`/`paths-filter` + Linux `Xvfb` virtual desktop pool, plus same-owner incremental milestones, large-change-first merge ordering, review-driven targeted E2E, deterministic 3-hour release trains, and shared-core code ratchets), two zero-dependency runnable modules in [reference/COMPOSABLE-STACK.md](reference/COMPOSABLE-STACK.md) (`nomad_gha_jit_dispatcher.py` and `merge_ordering.py`), and an updated field comparison with [`poteto/noodle` and OpenAI Symphony](docs/superagent-comparison.md).
 
 ```mermaid
 flowchart LR
@@ -35,8 +35,11 @@ flowchart LR
 
 | File | Content |
 | --- | --- |
-| [Astra 6.3 Is Too Good to Waste](docs/en/maximize-astra.md) | **New in the seventh version**: 46,869-turn quota math, 3-stage scoring + dynamic escalation, 7-layer anti-confounder stats, dual-loop Process RSI |
-| [Astra Router & Slow-Loop Patrol](reference/ASTRA-ROUTER.md) | **New in the seventh version**: zero-dependency `astra_router.py`, `router_rules.example.json`, `astra_patrol.example.py`, and unit tests |
+| [Eighth Version: Composing a Production AI Factory from Open-Source Blocks](docs/en/composable-open-source-factory.md) | **New in the eighth version**: Symphony + Nomad + Beads + NAT-friendly GHA Ephemeral JIT + CI trio + large-change-first merges + review-driven targeted E2E + deterministic release trains + code ratchets |
+| [Composable Open-Source Stack Reference](reference/COMPOSABLE-STACK.md) | **New in the eighth version**: zero-dependency `nomad_gha_jit_dispatcher.py`, `merge_ordering.py`, and full unit tests |
+| [Multi-Agent Orchestrator Comparison (`poteto/noodle` / Symphony)](docs/superagent-comparison.md) | **Updated in v8**: practical comparison across `poteto/noodle` (+ `brainmaxxing`), OpenAI Symphony, and `reliable-agent-dispatch` (in Chinese) |
+| [Astra 6.3 Is Too Good to Waste](docs/en/maximize-astra.md) | Seventh version: 46,869-turn quota math, 3-stage scoring + dynamic escalation, 7-layer anti-confounder stats, dual-loop Process RSI |
+| [Astra Router & Slow-Loop Patrol](reference/ASTRA-ROUTER.md) | Seventh version: zero-dependency `astra_router.py`, `router_rules.example.json`, `astra_patrol.example.py`, and unit tests |
 | [Reference implementation](reference/README.md) | Since v6: runnable skeleton of the 2-minute driver, ledger, sentinel and self-heal, desktop pet |
 | [The Bottleneck Moves to Shipping](docs/en/release-bottleneck.md) | New: evergreen trunk and routing conflicts back, the half-done migration, the coarse lock, sentinel and self-heal |
 | [~700 Billion Tokens Later](docs/en/token-factory.md) | New: how the code factory runs, feedback triage, model roles, cloud builds |
@@ -62,6 +65,8 @@ This is a skill and field experience plus a runnable reference implementation ([
 All figures come from local conversation and resource records, deduplicated by thread and grouped by day in Beijing time. They are observations, not controlled benchmarks; other changes occurred during the same period.
 
 ## Earlier versions
+
+> **2026-12-12, seventh version: maximum output from minimum tokens.** Added [Astra 6.3 Is Too Good to Waste](docs/en/maximize-astra.md) and the zero-dependency routing module ([reference/ASTRA-ROUTER.md](reference/ASTRA-ROUTER.md)): 3-stage 0–100 difficulty scoring, dynamic escalation, 7-layer anti-confounder attribution, fast-loop quota guard, and hourly read-only patrol template.
 
 > **2026-12-01, sixth version: take it and run it.** Added two field reports ([~700 Billion Tokens Later](docs/en/token-factory.md), [The Bottleneck Moves to Shipping](docs/en/release-bottleneck.md)) and the first runnable reference implementation ([reference/](reference/README.md)).
 

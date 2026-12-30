@@ -4,9 +4,9 @@
 
 **一个人带几十个 AI 代理做真实产品开发时，我们摸索出来的调度方式，以及交过的学费。**
 
-我们在 APlus（SketchUp 柜体设计插件）的开发中，让 30–50 个 AI 代理分工改代码、编译，并在 Mac 和 Windows 的 SketchUp 里实机验证，几乎每天发一版。
+我们在 APlus（SketchUp 柜体设计插件与独立桌面 App 双端产品）的开发中，让 30–50 个 AI 代理分工改代码、编译，并在 Mac、Windows 与 Linux Xvfb 虚拟桌面里实机验证，几乎每天多版自动化发布。
 
-> **2026-12-12 第七版：用最少的 token 干最高的效益。** 这一版新增 [Astra 6.3 太强却不够用？如何用最少的 token 干最高的效益](docs/maximize-astra.md) 实战长文，并放出零依赖开源模块 [astra_router.py](reference/ASTRA-ROUTER.md)（三段式 0–100 难度打分 + 运行时动态自升级 + 7 重反混杂归因统计 + 快环额度熔断 + 慢环每小时只读异构巡检模板），46,869 轮实测仅花 ~11% 总额度即可把最难主线一击通过率拉到 99.0%、返工率压至 1/3。
+> **2026-12-30 第八版：不再从零造轮子——用开源积木拼装生产级 AI 工厂。** 这一版新增 [第八版：用开源积木拼装生产级 AI 工厂](docs/composable-open-source-factory.md)（[OpenAI Symphony + HashiCorp Nomad + Beads + GHA 自托管 Ephemeral JIT + `cargo-nextest`/`sccache`/`paths-filter` + Linux `Xvfb` 虚拟桌面池]，以及破解“单日 8,000 次翻红”的同人分批合入 + 大改先合 + 独审顺手出定向 E2E + 确定性发版列车 + 代码棘轮），同步放出两份零依赖可运行开源模块 [reference/COMPOSABLE-STACK.md](reference/COMPOSABLE-STACK.md)（NAT 友好 ETag 0 配额轮询的 `nomad_gha_jit_dispatcher.py` 与大改先合排序器 `merge_ordering.py`），并更新 [与 `poteto/noodle` / OpenAI Symphony 的一线实战对照](docs/superagent-comparison.md)。
 
 ```mermaid
 flowchart LR
@@ -35,8 +35,11 @@ flowchart LR
 
 | 文件 | 内容 |
 | --- | --- |
-| [Astra 6.3 太强却不够用？如何用最少的 token 干最高的效益](docs/maximize-astra.md) | **第七版新增**：46,869 轮实测、三段式难度打分与动态升级、7 重反混杂归因、快慢双环 Process RSI |
-| [Astra 难度路由器与慢环巡检](reference/ASTRA-ROUTER.md) | **第七版新增**：零依赖开源 `astra_router.py`、`router_rules.example.json`、`astra_patrol.example.py` 与完整单测 |
+| [第八版：用开源积木拼装生产级 AI 工厂](docs/composable-open-source-factory.md) | **第八版新增**：Symphony + Nomad + Beads + GHA Ephemeral JIT + CI 三件套 + 大改先合 + 独审出定向 E2E + 确定性发版列车 + 代码棘轮 + 云成本避坑 |
+| [开源拼装参考实现（Nomad GHA JIT & 大改先合）](reference/COMPOSABLE-STACK.md) | **第八版新增**：零依赖 `nomad_gha_jit_dispatcher.py`（ETag 304 零配额轮询穿透 NAT）、`merge_ordering.py` 与完整单测 |
+| [主流多 Agent 编排实战对照（含 `poteto/noodle` / Symphony）](docs/superagent-comparison.md) | **第八版更新**：`poteto/noodle`（+ `brainmaxxing`）vs OpenAI Symphony vs `reliable-agent-dispatch` 深度对比与控制面减脂计划 |
+| [Astra 6.3 太强却不够用？如何用最少的 token 干最高的效益](docs/maximize-astra.md) | 第七版：46,869 轮实测、三段式难度打分与动态升级、7 重反混杂归因、快慢双环 Process RSI |
+| [Astra 难度路由器与慢环巡检](reference/ASTRA-ROUTER.md) | 第七版：零依赖开源 `astra_router.py`、`router_rules.example.json`、`astra_patrol.example.py` 与完整单测 |
 | [参考实现](reference/README.md) | 第六版起：两分钟推进脚本、账本、哨兵与自愈、桌面宠物的可运行骨架 |
 | [瓶颈去了发版](docs/release-bottleneck.md) | 第六版新增：常青主干与冲突回派、半拉子迁移、粗粒度锁、哨兵与自愈 |
 | [近 7000 亿 token 实战](docs/token-factory.md) | 第六版新增：代码工厂整体怎么转、反馈分流、模型分工、云端编译 |
@@ -62,6 +65,8 @@ flowchart LR
 所有数字都来自我们本机的会话和资源记录，按线程去重、按北京时间分日统计。都是实际观察，不是受控基准，同期还有别的干扰。
 
 ## 历史版本
+
+> **2026-12-12 第七版：用最少的 token 干最高的效益。** 新增 [Astra 6.3 太强却不够用？如何用最少的 token 干最高的效益](docs/maximize-astra.md) 实战长文与零依赖开源模块 [astra_router.py](reference/ASTRA-ROUTER.md)（三段式 0–100 难度打分 + 运行时动态自升级 + 7 重反混杂归因统计 + 快环额度熔断 + 慢环每小时只读异构巡检模板），46,869 轮实测仅花 ~11% 总额度即可把最难主线一击通过率拉到 99.0%、返工率压至 1/3。
 
 > **2026-12-01 第六版：拿去就能跑。** 补了两篇实战长文（[近 7000 亿 token 实战](docs/token-factory.md)、[瓶颈去了发版](docs/release-bottleneck.md)），并第一次放出可运行的参考实现 [reference/](reference/README.md)（两分钟推进脚本、账本、哨兵与自愈、桌面宠物）。
 

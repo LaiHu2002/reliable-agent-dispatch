@@ -1,0 +1,41 @@
+{
+  "routes": [
+    {
+      "nomad_job": "gha-ephemeral-mac",
+      "kernel": "darwin",
+      "platform_key": "mac",
+      "match_any_labels": ["macos", "mac-builder", "mac-release"],
+      "base_jit_labels": ["self-hosted", "macOS", "ARM64", "nomad-ephemeral"],
+      "target_node_regex": "^mac-mini",
+      "datacenters": ["lan"],
+      "exclude_nodes": ["primary-workstation"]
+    },
+    {
+      "nomad_job": "gha-ephemeral-win-signer",
+      "kernel": "windows",
+      "platform_key": "win-signer",
+      "match_any_labels": ["win-signer", "dongle"],
+      "base_jit_labels": ["self-hosted", "Windows", "X64", "win-signer", "nomad-ephemeral"],
+      "target_node_regex": "^win-laptop$",
+      "datacenters": ["lan"]
+    },
+    {
+      "nomad_job": "gha-ephemeral-win",
+      "kernel": "windows",
+      "platform_key": "win",
+      "match_any_labels": ["windows", "win-builder"],
+      "base_jit_labels": ["self-hosted", "Windows", "X64", "nomad-ephemeral"],
+      "target_node_regex": ".*",
+      "datacenters": ["lan"]
+    },
+    {
+      "nomad_job": "gha-ephemeral-linux",
+      "kernel": "linux",
+      "platform_key": "linux",
+      "match_any_labels": ["linux", "linux-ci", "spot-linux", "xvfb-e2e"],
+      "base_jit_labels": ["self-hosted", "Linux", "X64", "nomad-ephemeral"],
+      "target_node_regex": ".*",
+      "datacenters": ["lan", "cloud-spot"]
+    }
+  ]
+}
