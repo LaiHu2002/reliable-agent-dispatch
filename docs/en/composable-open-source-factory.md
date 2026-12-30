@@ -59,10 +59,11 @@ flowchart TB
 - Our file ledger remains the source of truth while a bridge mirrors items, priorities, repo labels, and blockers into **Beads (`bd` + Dolt)** for dependency-aware `ready` views.
 - **Production gotcha**: when a parent ticket waits on its own child, writing both a parent edge and a blocker edge creates a cycle that `bd` rejects—and blocked parents hide their entire subtree. Fix: **store the original parent ID in `metadata`, keep only the blocker edge while blocked, and restore the parent link once unblocked.**
 
-### 3. Static Slots → HTCondor → HashiCorp Nomad
+### 3. Static Slots → Elastic Colab → HTCondor → HashiCorp Nomad
 1. **Homegrown static slots (`1/1`, `3/3`)**: blocked work even when machines sat idle.
-2. **HTCondor trial**: gave us custom ClassAds and `startd-cron` disk telemetry, but `condor_now` and default claim reuse routed jobs onto user-held nodes (requiring `CLAIM_WORKLIFE = 0`) with high operational overhead.
-3. **HashiCorp Nomad**: became the single live scheduler across CPU MHz, Memory MB, node spread, and priority preemption. Hard boundaries remain strictly physical/human (user-held machine, critical memory pressure, low build disk, OS constraints).
+2. **Decoupled coding vs. building + 6×51 GB Linux Colab builders (Nov 26 → Dec 9)**: turned the primary workstation into a zero-heavy-compile command center while offloading builds and memory-heavy headless regressions to Colab.
+3. **HTCondor trial**: gave us custom ClassAds and `startd-cron` disk telemetry, but `condor_now` and default claim reuse routed jobs onto user-held nodes (requiring `CLAIM_WORKLIFE = 0`) with high operational overhead.
+4. **HashiCorp Nomad + Cloud Spot Linux (late Dec)**: retired Colab completely and unified scheduling under Nomad across CPU MHz, Memory MB, node spread, and priority preemption. Hard boundaries remain strictly physical/human (user-held machine, critical memory pressure, low build disk, OS constraints).
 
 Compute routing follows a clear cost/throughput hierarchy: **Cloud Spot Linux → Local Windows workstations → Dedicated Mac build node → Primary workstation (bounded non-release spillover only)**.
 
@@ -90,7 +91,8 @@ Four changes broke the cycle:
 1. **Same-owner incremental landing (upfront commit milestones)**: keep one owner end-to-end, but define mergeable milestones when creating the ticket so the same worker lands vertical slices progressively—paired with an independent review check for **half-wired dead UI entrypoints**.
 2. **Large-change-first merge ordering** ([reference/merge_ordering.py](../../reference/merge_ordering.py)): sort ready branches by `user_named -> priority (P0 -> P1 -> normal) -> effective product source lines DESC -> state_since ASC`. Lockfiles (`Cargo.lock`, `package-lock.json`), JSON, docs, images, and test files are excluded from line counts so lockfile churn never masquerades as a large feature.
 3. **Evergreen trunk decoupled from pruned release branches**: merge fast onto trunk; cut `release/prune-*` branches when shipping so one flaky item can be pruned without stalling the entire release. User-designated must-ship features lock into the next release gate and cannot be deferred silently.
-4. **Deterministic 3-hour release train**: dropped redundant cumulative-diff code review at the release gate (every PR already passed clean-context review before merging) and retired the AI "release approval" role in favor of a deterministic 3-hour release train gated strictly by real-package build, targeted device E2E, and public readback.
+4. **Deterministic 3-hour release train & anti-starvation priority**: dropped redundant cumulative-diff code review at the release gate (which had stalled 15 consecutive green dual-platform builds behind 266+ stacked commits) and retired the AI "release approval" role (which had spawned 70 sub-tickets and burned through 17 version numbers without shipping). Replaced with a deterministic 3-hour release train (skip on zero product changes; P0/user-named ships immediately; if multiple versions are green, ship latest only; auto-launch cloud black-box RSI testers for 1.5 h then auto-stop billing), plus top build-queue priority for release blockers (after three 30-second blocker fixes once waited 3 hours at positions #70–#87 behind 123 cloud jobs).
+5. **Two-tier concurrency caps + 86-ticket zombie purge + strict P0 criteria**: when 99 merged tickets in 24 hours triggered 914 frontier dispatches and 598 sub-tickets—with 160 low-priority `s1-*` tail tickets causing $O(N^2)$ rebase/compile thrashing—we purged **86** stale/orphan/old-version zombie tickets, capped low-priority S1 concurrency at **2** and normal non-P0 business work at **4** (100% exemption for P0, user-named, and release blockers), and codified four strict P0 criteria.
 
 ---
 
@@ -98,15 +100,16 @@ Four changes broke the cycle:
 
 - **Review outputs the targeted E2E plan**: instead of blindly running full E2E on every release, the clean-context PR reviewer emits structured `targeted_e2e` module tags (unioned with path-to-module maps, explicitly checking cross-process/cross-repo directories, locks, and wire protocols).
 - **Complex real fixtures, zero fake mocks**: product code forbids adding mock/stub unit tests; E2E must exercise complex real models with doors, hardware, drawers, and nested assemblies, covering every user operation end-to-end.
-- **Tight S0 boundaries**: only true hard boundaries (customer data corruption, privilege escalation, wrong production/quoting output, credential leaks) veto a merge; S1 issues auto-split into rate-limited follow-up tickets. Complemented by a scheduled 6-hour heterogeneous dual-blind deep audit across modules.
+- **Tight S0 boundaries + 7:2:1 heterogeneous dual-blind audit**: single-PR clean-context reviews caught **46.8%** real defects and stayed mandatory, while S0 vetoes were tightened strictly to hard boundaries (customer data corruption, privilege escalation, wrong production/quoting output, credential leaks); S1 items auto-split into rate-limited follow-up tickets. Complemented by a 6-hour 7:2:1 cross-module heterogeneous dual-blind audit (70% recent change blast radius / 20% oldest core module watermarks / 10% standard-model code spotlight; silently exits with zero cost when trunk has zero new commits).
+- **10× native performance bar & isolated login keychain**: benchmarked the new native desktop app against the legacy plugin baseline (~10× faster is normal; parity or slower counts as a confirmed performance bug checked in every RSI wave), and enforced isolated keychains for local login E2E on the primary workstation before production signing certificates land.
 
 ---
 
 ## 5. Long-Term Anti-Entropy Guardrails
 
 1. **Slim Constitution (≤8 KB `AGENTS.md`) + Progressive Skills**: keep always-loaded rules tiny to prevent truncation and attention dilution; load domain procedures on demand via skills and archive rationales in `AGENTS-HISTORY.md`.
-2. **Shared-Core Ratchet**: when maintaining two clients (legacy host plugin + standalone desktop app), freeze legacy non-presentation files in a one-way ratchet (shrink-only) so AI agents cannot copy-paste logic across clients or monkey-patch shared frontend bundles.
-3. **Upstream Model Verification Gate**: before routing traffic to any new model endpoint/proxy, verify live session identity, real Prompt Cache hit rate, and high-resolution vision fidelity—never assume HTTP 200 equals parity.
+2. **Shared-Core Ratchet + Single Frontend Source of Truth**: when maintaining two clients (legacy host plugin + standalone desktop app), split tickets into three layers (`shared` / `app` / `plugin`) and froze legacy non-presentation files in a shrink-only ratchet (514 files / 11,534 functions on the legacy client and 123 files / 2,340 functions on the standalone client), forbidding AI from translating legacy logic by hand or monkey-patching shared frontend bundles so both clients ship directly from one shared Rust core and one frontend build.
+3. **Upstream Model Verification Gate (catching silent cache misses)**: after investigating unexpectedly high costs and poor vision on a proxy endpoint, we found the SDK only sent `prompt_cache_key` for the official host—dropping cache hit rate to **6%–29%**—and omitted `detail: "high"` on images; fixing both restored cache hits to **99.1%** within two turns. Every new model endpoint or proxy must now pass live Prompt Cache hit-rate and high-resolution vision checks before taking traffic.
 4. **Cloud Cost Postmortems**:
    - Never snapshot a working Spot builder into a custom image without cleaning temporary workspaces first (one unclean snapshot baked 56 GB of old Symphony workspaces + 47 GB of caches + 25 GB of swap into a 200 GB base image, doubling disk cost per Spot instance).
    - Route same-VPC cloud test nodes to internal API servers over private VPC IPs instead of hairpinning through public internet bandwidth.
