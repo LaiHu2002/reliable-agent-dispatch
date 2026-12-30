@@ -6,7 +6,7 @@
 
 我们在 APlus（SketchUp 柜体设计插件与独立桌面 App 双端产品）的开发中，让 30–50 个 AI 代理分工改代码、编译，并在 Mac、Windows 与 Linux Xvfb 虚拟桌面里实机验证，几乎每天多版自动化发布。
 
-> **2026-12-30 第八版：不再从零造轮子——用开源积木拼装生产级 AI 工厂。** 这一版新增 [第八版：用开源积木拼装生产级 AI 工厂](docs/composable-open-source-factory.md)（[OpenAI Symphony + HashiCorp Nomad + Beads + GHA 自托管 Ephemeral JIT + `cargo-nextest`/`sccache`/`paths-filter` + Linux `Xvfb` 虚拟桌面池]，以及破解“单日 8,000 次翻红”的同人分批合入 + 大改先合 + 独审顺手出定向 E2E + 确定性发版列车 + 代码棘轮），同步放出两份零依赖可运行开源模块 [reference/COMPOSABLE-STACK.md](reference/COMPOSABLE-STACK.md)（NAT 友好 ETag 0 配额轮询的 `nomad_gha_jit_dispatcher.py` 与大改先合排序器 `merge_ordering.py`），并更新 [与 `poteto/noodle` / OpenAI Symphony 的一线实战对照](docs/superagent-comparison.md)。
+> **2026-12-30 第八版：不再从零造轮子——用开源积木拼装生产级 AI 工厂。** 这一版新增 [第八版：用开源积木拼装生产级 AI 工厂](docs/composable-open-source-factory.md)（OpenAI Symphony + HashiCorp Nomad + Beads + GHA 自托管 Ephemeral JIT + **`tree-sitter` 函数级原子锁 / `mergiraf` 函数级语义合并** + `cargo-nextest`/`sccache`/`paths-filter` + Linux `Xvfb` 虚拟桌面池，以及同人分批合入 + 大改先合 + 独审轮次衰减与长尾留档 + 确定性发版列车 + 代码棘轮），同步放出零依赖可运行开源模块 [reference/COMPOSABLE-STACK.md](reference/COMPOSABLE-STACK.md)（`nomad_gha_jit_dispatcher.py`、`merge_ordering.py` 与 `setup_mergiraf.sh`），并更新 [与 `poteto/noodle` / OpenAI Symphony 的一线实战对照](docs/superagent-comparison.md)。
 
 ```mermaid
 flowchart LR

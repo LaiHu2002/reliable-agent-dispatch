@@ -9,6 +9,7 @@ Two standalone, zero-third-party-dependency (Python 3.10+ stdlib only) reference
 | `test_nomad_gha_jit_dispatcher.py` | Full `unittest` suite covering ETag `304` caching, idle runner reuse, Nomad deduplication, canary label filtering, dry-run mode, and failure rollback. |
 | `merge_ordering.py` | Large-change-first evergreen merge queue sorter (`user_named -> priority -> effective_product_lines DESC -> state_since ASC`) that strips lockfiles, docs, configs, images, and tests so real feature branches stop starving behind tiny fixes. |
 | `test_merge_ordering.py` | Full `unittest` suite for path filtering and ordering invariants. |
+| `setup_mergiraf.sh` | One-command setup to register `mergiraf` syntax-aware 3-way Git merge globally and wire `.git/info/attributes` without dirtying tracked files. |
 
 ## Quick Start
 
